@@ -45,7 +45,7 @@ textarea{min-height:85px;resize:vertical}
 .variantline{display:grid;grid-template-columns:1fr 1fr 80px auto;gap:7px;margin:8px 0}
 .variantline input{min-width:0;padding:8px}
 .tablewrap{overflow:auto}
-table{border-collapse:collapse;width:100%;min-width:650px}
+table{border-collapse:collapse;width:100%;min-width:850px}
 th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:12px;color:var(--muted)}
 .login{max-width:430px;margin:8vh auto}
@@ -63,6 +63,8 @@ th{font-size:12px;color:var(--muted)}
 .image-preview img{width:82px;height:82px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .help{font-size:12px;color:var(--muted);margin-top:4px}
 .category-item{padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:9px;background:white}
+.order-amount div{margin-bottom:4px}
+.order-amount .grand{font-weight:850;border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
 @media(max-width:650px){
  .stats{grid-template-columns:1fr}
  .order-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -260,7 +262,6 @@ async function checkAdmin(session){
   $('appView').classList.remove('hidden');
   $('who').textContent=session.user.email||'';
 
-  // Load categories first so the product category dropdown is ready.
   const categoryResult=await loadCategories();
   await Promise.allSettled([loadProducts(),loadOrders(),loadSettings()]);
   if(!categoryResult)globalMsg('Categories could not be loaded. Check the product_categories table and its permissions.','error');
@@ -730,13 +731,32 @@ async function loadOrders(){
   const orders=data||[];
   renderOrderStats(orders);updateOrderStats(orders);
   if(!orders.length){box.innerHTML='<div class="empty">No orders yet.</div>';return;}
-  box.innerHTML=`<table style="min-width:1050px">
-    <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment details</th><th>Order status</th><th>Update</th></tr></thead>
-    <tbody>${orders.map(o=>`<tr>
+
+  box.innerHTML=`<table style="min-width:1150px">
+    <thead>
+      <tr>
+        <th>Order</th>
+        <th>Customer</th>
+        <th>Items</th>
+        <th>Order Amount</th>
+        <th>Payment details</th>
+        <th>Order status</th>
+        <th>Update</th>
+      </tr>
+    </thead>
+    <tbody>${orders.map(o=>{
+      const subtotal=Number(o.total_amount||0);
+      const delivery=Number(o.delivery_fee||0);
+      const grandTotal=subtotal+delivery;
+      return `<tr>
       <td><b>${esc(String(o.order_code||o.id).toUpperCase())}</b><div class="muted">${esc(new Date(o.created_at).toLocaleString())}</div></td>
       <td>${esc(o.customer_name)}<div>${esc(o.phone)}</div><div class="muted">${esc(o.address)}</div></td>
       <td>${(o.order_items||[]).map(i=>`${esc(i.product_name)} · ${esc(i.color)}/${esc(i.size)} × ${Number(i.quantity)||0}`).join('<br>')||'—'}</td>
-      <td>৳${(Number(o.total_amount||0)+Number(o.delivery_fee||0)).toLocaleString('en-BD')}</td>
+      <td class="order-amount">
+        <div>Product Subtotal: <b>৳${subtotal.toLocaleString('en-BD')}</b></div>
+        <div>Delivery Fee: <b>৳${delivery.toLocaleString('en-BD')}</b></div>
+        <div class="grand">Grand Total: ৳${grandTotal.toLocaleString('en-BD')}</div>
+      </td>
       <td>
         <b>Method:</b> ${esc(o.payment_method||'cod').toUpperCase()}
         <div><b>Sender:</b> ${esc(o.payment_sender||'—')}</div>
@@ -758,7 +778,8 @@ async function loadOrders(){
         <button class="small" style="margin-top:6px" data-saveorder="${o.id}">Save</button>
         <button class="small danger" style="margin-top:6px" data-deleteorder="${o.id}">Delete order</button>
       </td>
-    </tr>`).join('')}</tbody>
+    </tr>`;
+    }).join('')}</tbody>
   </table>`;
 }
 $('ordersList').addEventListener('click',async e=>{
