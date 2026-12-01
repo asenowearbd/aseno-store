@@ -155,8 +155,17 @@ async function placeOrder(){
    if(!v)throw new Error('VARIANT_MISSING');
    if(Number(v.stock||0)<x.qty)throw new Error('INSUFFICIENT_STOCK');
    dbItems.push({variant_id:v.id,quantity:x.qty});
-  }
-  const {data,error}=await db.rpc('place_store_order',{p_customer_name:name,p_phone:phone,p_address:address,p_payment_method:payment,p_payment_sender:payment==='cod'?null:sender,p_transaction_id:payment==='cod'?null:trx,p_items:dbItems});
+  }const {data,error}=await db.rpc('place_store_order',{
+  p_customer_name:name,
+  p_phone:phone,
+  p_address:address,
+  p_payment_method:payment,
+  p_payment_sender:payment==='cod'?null:sender,
+  p_transaction_id:payment==='cod'?null:trx,
+  p_items:dbItems,
+  p_delivery_area:document.getElementById('deliveryArea').value,
+  p_delivery_fee:deliveryFee()
+});
   if(error)throw error;const oid=data?.order_id??data?.id??data?.order?.id??data;
   if(oid===null||oid===undefined||oid==='')throw new Error('ORDER_ID_MISSING');
   let displayOrderCode=data?.order_code??data?.order?.order_code??'';
