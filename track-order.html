@@ -76,10 +76,23 @@ document.getElementById('trackForm').addEventListener('submit', async function(e
     const details = document.createElement('pre');
     const items = Array.isArray(order.items) ? order.items : [];
 
+    const subtotal = Number(
+      order.product_subtotal ?? order.total_amount ?? 0
+    );
+
+    const deliveryFee = Number(order.delivery_fee ?? 0);
+
+    const grandTotal = Number(
+      order.grand_total ?? (subtotal + deliveryFee)
+    );
+
     details.textContent =
       'Order ID: ' + (order.order_code || orderId) +
       '\nStatus: ' + (order.status || 'N/A') +
-      '\nTotal: ৳' + (order.total_amount ?? 'N/A') +
+      '\n\nProduct Subtotal: ৳' + subtotal.toLocaleString('en-BD') +
+      '\nDelivery Area: ' + (order.delivery_area || 'N/A') +
+      '\nDelivery Fee: ৳' + deliveryFee.toLocaleString('en-BD') +
+      '\nGrand Total: ৳' + grandTotal.toLocaleString('en-BD') +
       '\nPayment: ' + (order.payment_method || 'N/A') +
       '\nPayment status: ' + (order.payment_status || 'N/A') +
       '\n\nItems:\n' + (items.map(i =>
@@ -90,12 +103,12 @@ document.getElementById('trackForm').addEventListener('submit', async function(e
 
     result.appendChild(details);
   } catch (err) {
-  console.error('Order tracking failed:', err);
+    console.error('Order tracking failed:', err);
 
-  result.textContent =
-    'Tracking error: ' +
-    (err?.message || JSON.stringify(err) || 'Unknown error');
-} finally {
+    result.textContent =
+      'Tracking error: ' +
+      (err?.message || JSON.stringify(err) || 'Unknown error');
+  } finally {
     button.disabled = false;
   }
 });
